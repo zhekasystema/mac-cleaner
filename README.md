@@ -27,6 +27,27 @@
 
 Нативная программа для macOS (SwiftUI) — свободная альтернатива CCleaner и CleanMyMac. Работает без интернета, ничего не стирает сама: всё, что вы отметите, уходит в Корзину, и его можно вернуть.
 
+### Зачем эта программа: реальная история
+
+Программа выросла из чистки одного MacBook Air M4 на 512 ГБ. Сначала было **19 ГБ свободно, в итоге стало 214 ГБ.** Большая часть места пряталась там, куда ни Finder, ни «Хранилище» macOS не ведут:
+
+| Что нашлось | Сколько | Где пряталось |
+|---|---|---|
+| Тестовый файл зависшего бенчмарка диска (AmorphousDiskMark) | **67 ГБ** | В песочнице программы (`~/Library/Containers`). Finder его не показывает, удалить из Терминала нельзя: macOS закрывает контейнер |
+| Плагин СБИС | **25 ГБ** | `/Library/Sbis3Plugin`, системная папка вне домашней |
+| Данные Telegram из App Store после перехода на версию с сайта | **~9 ГБ**, 4 аккаунта | `~/Library/Group Containers/…Telegram/appstore`. Новая версия эту папку не читает, а в Telegram «Хранилище» показывает только своё |
+| Лог ошибок MySQL, который рос каждый день | **4,8 ГБ** | `/usr/local/mysql/data`: давно забытый сервер, запускавшийся сам |
+| Модель ИИ, которую Chrome скачал сам | **4,3 ГБ** | `~/Library/Application Support/Google/Chrome/OptGuideOnDeviceModel` |
+| Остатки давно удалённых программ (Steam, Dr.Fone, Insta360, CleanMyMac) и их «мёртвые» автозапуски | **~2 ГБ** | `~/Library/Application Support`, `~/Library/LaunchAgents` |
+| Скачанные и не установленные обновления (Xmind и др.) | **~1,8 ГБ** | `Application Support/Xmind/…/auto-updater`, `Caches/*-updater/pending` |
+
+Первые находки пришлось искать вручную, по одной. Каждая стала правилом в программе: тревога про забытый тестовый файл, растущий лог, вернувшийся плагин. Остальное программа уже нашла сама: старые данные Telegram, модель ИИ в Chrome, обновления, остатки и автозапуски удалённых программ. Теперь такие места проверяются при каждом запуске.
+
+**Что выяснилось по дороге:**
+- **Без полного доступа к диску** macOS прячет данные сотен программ. Чистильщик видит «0 Б» и молчит. Mac Cleaner в таком случае честно пишет «нет доступа».
+- **Если программу запустил другой процесс** (терминал, ассистент, скрипт), macOS может применить его права, и полный доступ «не сработает». Запускайте программу сами.
+- **У Telegram для macOS отдельная папка на каждую сборку.** Сменили версию из App Store на версию с сайта — гигабайты и аккаунты остаются в старой папке. Медиа оттуда можно удалить, не выходя из аккаунтов.
+
 ### Что умеет
 
 | Раздел | Что показывает |
@@ -86,6 +107,27 @@ ditto "build.noindex/Mac Cleaner.app" "/Applications/Mac Cleaner.app"
 A native macOS app (SwiftUI) — a free alternative to CCleaner and CleanMyMac. Works fully offline and never deletes anything by itself: everything you select goes to the Trash, so it can be restored.
 
 > The interface is in Russian for now. Pull requests with localization are welcome.
+
+### Why it exists: a real story
+
+The app grew out of cleaning up one MacBook Air M4 with 512 GB. **Free space went from 19 GB to 214 GB.** Most of it was hidden where neither Finder nor macOS Storage settings lead:
+
+| What was found | Size | Where it was hiding |
+|---|---|---|
+| Test file of a hung disk benchmark (AmorphousDiskMark) | **67 GB** | Inside the app's sandbox (`~/Library/Containers`). Finder doesn't show it, and Terminal can't delete it because macOS locks the container |
+| SBIS plugin (Russian e-document software) | **25 GB** | `/Library/Sbis3Plugin`, a system folder outside the home folder |
+| Telegram App Store data after switching to the website build | **~9 GB**, 4 accounts | `~/Library/Group Containers/…Telegram/appstore`. The new build doesn't read it, and Telegram's own Storage screen shows only its current data |
+| MySQL error log growing every day | **4.8 GB** | `/usr/local/mysql/data`: a long-forgotten server that kept starting itself |
+| AI model Chrome downloaded on its own | **4.3 GB** | `~/Library/Application Support/Google/Chrome/OptGuideOnDeviceModel` |
+| Leftovers of long-removed apps (Steam, Dr.Fone, Insta360, CleanMyMac) and their dead login items | **~2 GB** | `~/Library/Application Support`, `~/Library/LaunchAgents` |
+| Downloaded but never installed updates (Xmind and others) | **~1.8 GB** | `Application Support/Xmind/…/auto-updater`, `Caches/*-updater/pending` |
+
+The first finds had to be tracked down by hand, one at a time. Each became a rule in the app: an alert about a forgotten test file, a growing log, a plugin that came back. The rest the app found on its own: old Telegram data, Chrome's AI model, updates, leftovers and login items of removed apps. Now these places are checked on every launch.
+
+**Lessons learned:**
+- **Without Full Disk Access**, macOS hides the data of hundreds of apps. A cleaner sees "0 B" and stays silent. Mac Cleaner says "no access" instead.
+- **If another process launched the app** (a terminal, an assistant, a script), macOS may apply that process's permissions, and Full Disk Access won't take effect. Launch the app yourself.
+- **Telegram for macOS keeps a separate folder per build.** Switch from the App Store build to the website build, and gigabytes plus accounts stay in the old folder. You can remove the media there without logging out.
 
 ### Features
 
