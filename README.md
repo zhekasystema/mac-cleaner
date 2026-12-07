@@ -86,12 +86,12 @@
 Нужны macOS 14+ и Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/jekfev/mac-cleaner.git
+git clone https://github.com/zhekasystema/mac-cleaner.git
 cd mac-cleaner/swift && ./build.sh
 ditto "build.noindex/Mac Cleaner.app" "/Applications/Mac Cleaner.app"
 ```
 
-Готовая сборка есть в [Releases](https://github.com/jekfev/mac-cleaner/releases). Она не нотаризована, поэтому при первом запуске macOS её заблокирует: откройте **Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»**.
+Готовая сборка есть в [Releases](https://github.com/zhekasystema/mac-cleaner/releases). Она не нотаризована, поэтому при первом запуске macOS её заблокирует: откройте **Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»**.
 
 Для точных размеров выдайте программе **Полный доступ к диску** (Конфиденциальность и безопасность → Полный доступ к диску → «+»). Без него macOS закрывает данные сотен контейнеров, и программа честно пишет «нет доступа».
 
@@ -167,12 +167,12 @@ The first finds had to be tracked down by hand, one at a time. Each became a rul
 Requires macOS 14+ and Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
-git clone https://github.com/jekfev/mac-cleaner.git
+git clone https://github.com/zhekasystema/mac-cleaner.git
 cd mac-cleaner/swift && ./build.sh
 ditto "build.noindex/Mac Cleaner.app" "/Applications/Mac Cleaner.app"
 ```
 
-A prebuilt app is available in [Releases](https://github.com/jekfev/mac-cleaner/releases). It is not notarized, so macOS blocks the first launch: go to **System Settings → Privacy & Security → "Open Anyway"**.
+A prebuilt app is available in [Releases](https://github.com/zhekasystema/mac-cleaner/releases). It is not notarized, so macOS blocks the first launch: go to **System Settings → Privacy & Security → "Open Anyway"**.
 
 For exact sizes, grant the app **Full Disk Access** (Privacy & Security → Full Disk Access → "+"). Without it, macOS hides the data of hundreds of containers, and the app says "no access" instead of guessing.
 
