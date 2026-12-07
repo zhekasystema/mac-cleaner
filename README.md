@@ -15,6 +15,10 @@
 
 [Русский](#русский) · [English](#english)
 
+<br>
+
+<img src="docs/screenshots/1-overview.jpg" width="820" alt="Mac Cleaner — обзор / overview">
+
 </div>
 
 ---
@@ -41,6 +45,14 @@
 - **Telegram:** данные старой сборки (App Store ↔ сайт). Новая сборка их не читает, а там могут лежать гигабайты и аккаунты. Можно удалить только медиа и сохранить входы в аккаунты.
 - **Браузеры на Chromium** (Chrome, Яндекс, Brave, Edge, Comet, Opera, Vivaldi, Arc): встроенные модели ИИ на несколько ГБ и профили, которые давно не открывались.
 - **Скачанные и не установленные обновления** (Xmind, `*-updater/pending`), старые профили Dolphin Anty, голосовые модели.
+
+### Скриншоты
+
+| Программы: размер с данными и подсказки | Кэши: чей кэш и что будет после удаления |
+|---|---|
+| <img src="docs/screenshots/2-apps.jpg" alt="Программы"> | <img src="docs/screenshots/3-caches.jpg" alt="Кэши"> |
+| **Разработка: Xcode, симуляторы, кэши инструментов** | **Обзор: свободное место и тревоги** |
+| <img src="docs/screenshots/4-developer.jpg" alt="Разработка"> | <img src="docs/screenshots/1-overview.jpg" alt="Обзор"> |
 
 ### Безопасность
 - **Метки:** 🟢 *безопасно* (программа создаст заново) · 🟠 *проверьте* · 🔴 *не трогать*. По умолчанию отмечено только «безопасно».
@@ -93,6 +105,14 @@ A native macOS app (SwiftUI) — a free alternative to CCleaner and CleanMyMac. 
 - **Telegram:** data of an old build (App Store ↔ website). The new build doesn't read it, but it can hold gigabytes and accounts. You can remove just the media and keep the account logins.
 - **Chromium browsers** (Chrome, Yandex, Brave, Edge, Comet, Opera, Vivaldi, Arc): multi-GB on-device AI models and profiles that haven't been opened in a long time.
 - **Downloaded but never installed updates** (Xmind, `*-updater/pending`), old Dolphin Anty profiles, voice models.
+
+### Screenshots
+
+| Apps: size with data, plus cleaning tips | Caches: whose cache and what happens after removal |
+|---|---|
+| <img src="docs/screenshots/2-apps.jpg" alt="Apps"> | <img src="docs/screenshots/3-caches.jpg" alt="Caches"> |
+| **Developer: Xcode, simulators, tool caches** | **Overview: free space and alerts** |
+| <img src="docs/screenshots/4-developer.jpg" alt="Developer"> | <img src="docs/screenshots/1-overview.jpg" alt="Overview"> |
 
 ### Safety
 - **Labels:** 🟢 *safe* (the app will recreate it) · 🟠 *check* · 🔴 *never touch*. Only "safe" items are preselected.
