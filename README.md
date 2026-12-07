@@ -39,7 +39,7 @@
 | Лог ошибок MySQL, который рос каждый день | **4,8 ГБ** | `/usr/local/mysql/data`: давно забытый сервер, запускавшийся сам |
 | Модель ИИ, которую Chrome скачал сам | **4,3 ГБ** | `~/Library/Application Support/Google/Chrome/OptGuideOnDeviceModel` |
 | Остатки давно удалённых программ (Steam, Dr.Fone, Insta360, CleanMyMac) и их «мёртвые» автозапуски | **~2 ГБ** | `~/Library/Application Support`, `~/Library/LaunchAgents` |
-| Скачанные и не установленные обновления (Xmind и др.) | **~1,8 ГБ** | `Application Support/Xmind/…/auto-updater`, `Caches/*-updater/pending` |
+| Скачанные и не установленные обновления (Xmind и др.) | **~2 ГБ** | `Application Support/Xmind/…/auto-updater`, `Caches/*-updater/pending` |
 
 Первые находки пришлось искать вручную, по одной. Каждая стала правилом в программе: тревога про забытый тестовый файл, растущий лог, вернувшийся плагин. Остальное программа уже нашла сама: старые данные Telegram, модель ИИ в Chrome, обновления, остатки и автозапуски удалённых программ. Теперь такие места проверяются при каждом запуске.
 
@@ -120,7 +120,7 @@ The app grew out of cleaning up one MacBook Air M4 with 512 GB. **Free space wen
 | MySQL error log growing every day | **4.8 GB** | `/usr/local/mysql/data`: a long-forgotten server that kept starting itself |
 | AI model Chrome downloaded on its own | **4.3 GB** | `~/Library/Application Support/Google/Chrome/OptGuideOnDeviceModel` |
 | Leftovers of long-removed apps (Steam, Dr.Fone, Insta360, CleanMyMac) and their dead login items | **~2 GB** | `~/Library/Application Support`, `~/Library/LaunchAgents` |
-| Downloaded but never installed updates (Xmind and others) | **~1.8 GB** | `Application Support/Xmind/…/auto-updater`, `Caches/*-updater/pending` |
+| Downloaded but never installed updates (Xmind and others) | **~2 GB** | `Application Support/Xmind/…/auto-updater`, `Caches/*-updater/pending` |
 
 The first finds had to be tracked down by hand, one at a time. Each became a rule in the app: an alert about a forgotten test file, a growing log, a plugin that came back. The rest the app found on its own: old Telegram data, Chrome's AI model, updates, leftovers and login items of removed apps. Now these places are checked on every launch.
 
