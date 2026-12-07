@@ -1,0 +1,14 @@
+# Личное и локальное — не публикуется
+local/
+history.json
+reports/
+последний-отчёт.*
+launchd.log
+ru.mac-cleaner.monthly.plist
+app/
+mac_cleaner.py
+__pycache__/
+# Сборка
+swift/build.noindex/
+dist/
+.DS_Store

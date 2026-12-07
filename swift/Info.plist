@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Mac Cleaner</string>
+  <key>CFBundleDisplayName</key><string>Mac Cleaner</string>
+  <key>CFBundleExecutable</key><string>Mac Cleaner</string>
+  <key>CFBundleIdentifier</key><string>ru.evgenyfed.mac-cleaner.v2</string>
+  <key>CFBundleVersion</key><string>2.0</string>
+  <key>CFBundleShortVersionString</key><string>2.0</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleDevelopmentRegion</key><string>ru</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Mac Cleaner показывает, какие файлы в «Загрузках» занимают место.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Mac Cleaner ищет большие и старые файлы.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Mac Cleaner ищет большие и старые файлы.</string>
+  <key>NSAppleEventsUsageDescription</key><string>Нужно только для переноса системных файлов в Корзину через штатное окно пароля macOS.</string>
+</dict>
+</plist>
