@@ -17,7 +17,9 @@ let NEVER_TOUCH: [String] = [
     // Виртуальные машины Claude (скачиваются заново долго)
     H("Library/Application Support/Claude/vm_bundles"),
     H("Library/Application Support/AgentHarness/vm"),
-] + userNeverTouch()
+    // Poetry держит тут живые окружения проектов
+    H("Library/Caches/pypoetry/virtualenvs"),
+] + KEY_DIRS.map { $0.0 } + userNeverTouch()
 let NEVER_TOUCH_SUBSTR = ["cryptopro", "cprocsp", "ethereum", "keystore", "electrum", "wallet"]
 
 /// Свои пути, которые нельзя трогать: по одному в строке, можно с «~/», строки с «#» — комментарии.
@@ -36,10 +38,16 @@ func realPath(_ p: String) -> String {
     return (p as NSString).standardizingPath
 }
 
-/// true — путь сам запретный, лежит внутри запретного или содержит запретное внутри себя.
+/// true: путь нельзя удалять (запретный список или защищенная программа, см. Protection.swift).
 func isProtected(_ path: String) -> Bool {
+    isNeverTouch(path) || protectionReason(path) != nil
+}
+
+/// true — путь сам запретный, лежит внутри запретного или содержит запретное внутри себя.
+func isNeverTouch(_ path: String) -> Bool {
     let candidates = Set([path, realPath(path), (path as NSString).standardizingPath])
     for p in candidates {
+        if TEMP_ROOTS.contains(p) { return true }
         for n0 in NEVER_TOUCH {
             for n in Set([n0, realPath(n0)]) {
                 if p == n || p.hasPrefix(n + "/") || n.hasPrefix(p + "/") { return true }
@@ -61,7 +69,7 @@ func human(_ n: Int64?) -> String {
     var v = Double(abs(n0))
     let units = ["Б", "КБ", "МБ", "ГБ", "ТБ"]
     var i = 0
-    while v >= 1024 && i < units.count - 1 { v /= 1024; i += 1 }
+    while v >= 999.95 && i < units.count - 1 { v /= 1024; i += 1 }
     var s = i <= 1 ? String(format: "%.0f %@", v, units[i]) : String(format: "%.1f %@", v, units[i])
     s = s.replacingOccurrences(of: ".", with: ",")
     return (neg ? "−" : "") + s

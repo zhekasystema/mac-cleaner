@@ -6,8 +6,8 @@
   <key>CFBundleDisplayName</key><string>Mac Cleaner</string>
   <key>CFBundleExecutable</key><string>Mac Cleaner</string>
   <key>CFBundleIdentifier</key><string>ru.evgenyfed.mac-cleaner.v2</string>
-  <key>CFBundleVersion</key><string>2.0</string>
-  <key>CFBundleShortVersionString</key><string>2.0</string>
+  <key>CFBundleVersion</key><string>2.1</string>
+  <key>CFBundleShortVersionString</key><string>2.1</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleDevelopmentRegion</key><string>ru</string>

@@ -22,12 +22,12 @@ enum History {
            let runs = try? dec.decode([HistoryRun].self, from: data), !runs.isEmpty {
             return runs
         }
-        // Первый запуск v2: точка отсчёта — последняя запись v1 (mac_cleaner.py).
+        // Первый запуск v2: точка отсчета — последняя запись v1 (mac_cleaner.py).
         if let r = importV1() { return [r] }
         return []
     }
 
-    /// Последний «настоящий» запуск (selftest не считается точкой отсчёта).
+    /// Последний «настоящий» запуск (selftest не считается точкой отсчета).
     static func previous(_ runs: [HistoryRun]) -> HistoryRun? {
         runs.last(where: { $0.source != "selftest" })
     }

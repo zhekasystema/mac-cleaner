@@ -6,8 +6,12 @@ let USER_LIB_DIRS = ["Application Support", "Application Scripts", "Caches", "Co
                      "Preferences", "Saved Application State", "HTTPStorages", "WebKit", "Logs", "LaunchAgents", "Cookies"]
 let SYSTEM_LIB_DIRS = ["/Library/Application Support", "/Library/Caches", "/Library/LaunchAgents", "/Library/LaunchDaemons",
                        "/Library/PrivilegedHelperTools", "/Library/Preferences", "/Library/Logs"]
-/// Где остатки удалённых программ считаем «безопасно» (только кэши и служебное).
-let REMNANT_SAFE_DIRS: Set<String> = ["Caches", "HTTPStorages", "Logs", "Saved Application State", "WebKit", "Preferences", "Cookies"]
+/// Где остатки удаленных программ считаем «безопасно»: только кэши и логи.
+/// В настройках, cookies и состоянии окон бывают серверы, ключи и входы на сайты.
+let REMNANT_SAFE_DIRS: Set<String> = ["Caches", "Logs"]
+/// Слова из bundle id, по которым программу не опознать.
+let GENERIC_ID_WORDS: Set<String> = ["desktop", "helper", "player", "client", "launcher", "app", "mac", "macos", "osx", "agent",
+                                     "updater", "installer", "service", "browser", "editor", "viewer", "global", "shipit"]
 
 struct LibEntry { let path: String; let dir: String; let key: String; let isSystem: Bool }
 
@@ -65,7 +69,7 @@ func scanApps(claimed: Set<String>, progress: (String) -> Void) -> AppScanResult
         let bid = pl["CFBundleIdentifier"] as? String ?? ""
         let exe = pl["CFBundleExecutable"] as? String ?? ""
         let name = FileManager.default.displayName(atPath: p).replacingOccurrences(of: ".app", with: "")
-        // системные программы Apple и всё из запретного списка (CryptoPro, Ethereum) — «не трогать»
+        // системные программы Apple и все из запретного списка (CryptoPro, Ethereum) — «не трогать»
         let isApple = (bid.hasPrefix("com.apple.") && !exists(p + "/Contents/_MASReceipt")) || isProtected(p)
         apps.append(AppInfo(path: p, name: name, bundleID: bid, version: pl["CFBundleShortVersionString"] as? String ?? "",
                             arch: exe.isEmpty ? "—" : machOArch(p + "/Contents/MacOS/" + exe),
@@ -116,9 +120,9 @@ func scanApps(claimed: Set<String>, progress: (String) -> Void) -> AppScanResult
         let sub = [app.version.isEmpty ? nil : "v\(app.version)", app.arch,
                    "программа \(human(app.appSize))" + (dps.isEmpty ? "" : " + данные \(human(app.dataSize))\(app.dataDenied ? " (часть закрыта macOS)" : "")")]
             .compactMap { $0 }.joined(separator: " · ")
-        var detail = isProtected(app.path) ? "В запретном списке (ключи, электронная подпись) — не трогать."
-            : app.isAppleSystem ? "Системная программа Apple — не трогать."
-            : "В Корзину уйдут программа и её данные (\(dps.count) шт.): настройки, кэш, контейнеры. Документы в вашей папке не трогаются."
+        var detail = protectionReason(app.path) ?? (isNeverTouch(app.path) ? "В запретном списке, не трогать." : nil)
+            ?? (app.isAppleSystem ? "Системная программа Apple — не трогать."
+            : "В Корзину уйдут программа и ее данные (\(dps.count) шт.): настройки, кэш, контейнеры. Документы в вашей папке не трогаются.")
         if let g = appGuide(for: app.bundleID) {
             detail += "\nЧто в данных: \(g.what)\nКак почистить, не удаляя программу: \(g.how)"
         }
@@ -127,11 +131,11 @@ func scanApps(claimed: Set<String>, progress: (String) -> Void) -> AppScanResult
                                paths: app.isAppleSystem ? [] : [app.path] + dps,
                                size: app.appSize + app.dataSize, denied: app.dataDenied,
                                safety: app.isAppleSystem ? .never : .check,
-                               group: isProtected(app.path) ? "Под защитой" : app.isAppleSystem ? "Системные программы Apple" : "Программы",
+                               group: isProtected(app.path) ? PROTECTED_GROUP : app.isAppleSystem ? "Системные программы Apple" : "Программы",
                                badge: badge.joined(separator: " · "), date: app.lastUsed, dateLabel: "запуск",
                                needsAdmin: needsAdmin, iconPath: app.path))
     }
-    progress("Программы: ищу остатки удалённых…")
+    progress("Программы: ищу остатки удаленных…")
     let rem = findRemnants(unmatched, apps: apps)
     return AppScanResult(apps: apps, appItems: items, remnants: rem.0, remnantPaths: rem.1)
 }
@@ -147,6 +151,13 @@ func findRemnants(_ entries: [LibEntry], apps: [AppInfo]) -> ([CleanItem], Set<S
         return p.count >= 2 ? norm(String(p[1])) : nil
     } + apps.map { norm($0.name) })
     var groups: [String: [LibEntry]] = [:]
+    var protected: [(String, String)] = []
+    let appNames = Set(apps.map { norm($0.name) })
+    /// Последнее содержательное слово bundle id совпало с именем установленной программы.
+    func namedLikeApp(_ key: String) -> Bool {
+        guard let w = key.split(separator: ".").map({ norm(String($0)) }).last(where: { !GENERIC_ID_WORDS.contains($0) }) else { return false }
+        return w.count >= 5 && appNames.contains(w)
+    }
     var lsCache: [String: Bool] = [:]
     func installed(_ bid: String) -> Bool {
         var parts = bid.split(separator: ".").map(String.init)
@@ -161,14 +172,20 @@ func findRemnants(_ entries: [LibEntry], apps: [AppInfo]) -> ([CleanItem], Set<S
         }
         return false
     }
-    for e in entries where !e.isSystem && e.dir != "LaunchAgents" {   // автозапуск — в своём разделе
-        if isProtected(e.path) { continue }
+    for e in entries where !e.isSystem && e.dir != "LaunchAgents" {   // автозапуск — в своем разделе
+        if isProtected(e.path) {
+            // кэши покажет раздел «Кэши»
+            // пустые служебные папки расширений macOS не показываем: защита на них все равно действует
+            let system = e.key.hasPrefix("com.apple.") && e.dir != "Preferences"
+            if e.dir != "Caches", !system, let why = protectionReason(e.path) { protected.append((e.path, why)) }
+            continue
+        }
         let key = e.key
         if looksLikeBundleID(key) {
             if key.contains("apple") || key.hasPrefix("org.cups.") { continue }
             let parts = key.split(separator: ".")
             if vendors.contains(parts[0...1].joined(separator: ".")) { continue }
-            if installed(key) { continue }
+            if installed(key) || namedLikeApp(key) { continue }
             let g = parts.prefix(3).joined(separator: ".")
             groups[g, default: []].append(e)
         } else if e.dir == "Caches" {
@@ -208,11 +225,11 @@ func findRemnants(_ entries: [LibEntry], apps: [AppInfo]) -> ([CleanItem], Set<S
         let where_ = Array(Set(es.map { $0.dir })).sorted().joined(separator: ", ")
         out.append(CleanItem(id: "remnant:" + g, title: title,
                              subtitle: (isName ? "Папка в Caches; такой программы не найдено" : "bundle id \(g) — программы нет") + " · " + where_,
-                             detail: allSafe ? "Программа удалена, остались кэш и служебные файлы — можно смело удалять."
-                                             : "Программа, похоже, удалена, но тут могут быть её данные (базы, бэкапы). Проверьте, прежде чем удалять.",
+                             detail: allSafe ? "Программа удалена, остались только кэш и логи: можно удалять."
+                                             : "Программа, похоже, удалена, но тут могут быть ее данные (базы, бэкапы). Проверьте, прежде чем удалять.",
                              paths: es.map { $0.path }, size: total, denied: denied,
-                             safety: allSafe ? .safe : .check, group: "Остатки удалённых программ",
+                             safety: allSafe ? .safe : .check, group: "Остатки удаленных программ",
                              date: es.compactMap { modDate($0.path) }.max(), dateLabel: "изменено"))
     }
-    return (out, Set(allPaths))
+    return (out + protectedItems(protected), Set(allPaths))
 }

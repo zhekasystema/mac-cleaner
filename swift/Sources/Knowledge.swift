@@ -18,7 +18,7 @@ let KNOWN_CACHES: [String: Known] = [
     "firefox": Known(owner: "Firefox", what: "кэш страниц сайтов",
                      after: "Firefox создаст заново, сайты первый раз загрузятся чуть медленнее. Закладки и пароли не пострадают."),
     "mozilla": Known(owner: "Firefox / Mozilla", what: "кэш обновлений и страниц",
-                     after: "Пересоздаётся сам."),
+                     after: "Пересоздается сам."),
     "yandex": Known(owner: "Яндекс Браузер", what: "кэш страниц сайтов",
                     after: "Браузер создаст заново, первая загрузка сайтов будет чуть медленнее."),
     "com.operasoftware.opera": Known(owner: "Opera", what: "кэш страниц", after: "Создастся заново."),
@@ -41,8 +41,8 @@ let KNOWN_CACHES: [String: Known] = [
     "com.adobe.armdchelper": Known(owner: "Adobe Acrobat (обновлятор)", what: "кэш обновлений", after: "Создастся заново."),
     "jetpackcache": Known(owner: "macOS", what: "служебный кэш", after: "Создастся заново.", safety: .check),
     "geoservices": Known(owner: "Карты macOS", what: "кэш карт", after: "Карты докачаются заново."),
-    "sentrycrash": Known(owner: "отчёты об ошибках (Sentry)", what: "неотправленные отчёты о сбоях программ", after: "Ничего не изменится."),
-    "chrome_crashpad_handler": Known(owner: "Chrome", what: "отчёты о сбоях", after: "Ничего не изменится."),
+    "sentrycrash": Known(owner: "отчеты об ошибках (Sentry)", what: "неотправленные отчеты о сбоях программ", after: "Ничего не изменится."),
+    "chrome_crashpad_handler": Known(owner: "Chrome", what: "отчеты о сбоях", after: "Ничего не изменится."),
     "temporaryitems": Known(owner: "macOS", what: "временные файлы", after: "Можно, если сейчас ничего не открыто.", safety: .check),
     "cloudkit": Known(owner: "iCloud (macOS)", what: "кэш синхронизации iCloud", after: "macOS скачает заново; лучше не трогать без нужды.", safety: .check),
     "familycircle": Known(owner: "Семейный доступ (macOS)", what: "служебный кэш", after: "Создастся заново.", safety: .check),
@@ -70,6 +70,10 @@ let KNOWN_CACHES: [String: Known] = [
     "com.microsoft.vscode.shipit": Known(owner: "VS Code", what: "скачанные обновления", after: "Скачается заново."),
     "ru.keepcoder.telegram": Known(owner: "Telegram", what: "кэш медиа", after: "Фото и видео из чатов скачаются заново при просмотре."),
     "com.spotify.client": Known(owner: "Spotify", what: "кэш музыки", after: "Треки докачаются заново."),
+    "ollama": Known(owner: "Ollama", what: "кэш подсказок (KV) локальных моделей ИИ, сами модели лежат в ~/.ollama",
+                    after: "Создастся заново. Лучше сначала закрыть Ollama."),
+    "whisper": Known(owner: "Whisper", what: "модели распознавания речи", after: "Скачаются заново при следующем использовании.", safety: .check),
+    "cycles": Known(owner: "Blender", what: "кэш рендера Blender (Cycles)", after: "Создастся заново при следующем рендере."),
 ]
 
 /// Имена в ~/Library/Caches, которые не считаем «остатками» (системные службы, вендорские папки).
@@ -85,6 +89,12 @@ let SYSTEM_CACHE_NAMES: Set<String> = [
 func knownInfo(for name: String) -> Known? {
     let low = name.lowercased()
     if let k = KNOWN_CACHES[low] { return k }
+    // загрузки обновлятора: «termius-updater», «@scope-name-updater»
+    if low.hasSuffix("-updater") {
+        let owner = String(name.dropLast("-updater".count)).trimmingCharacters(in: CharacterSet(charactersIn: "@"))
+        return Known(owner: owner, what: "скачанное обновление",
+                     after: "Безопасно, если программа не запущена: обновление скачается заново.")
+    }
     // bundle id: ищем самый длинный известный префикс
     var best: (String, Known)? = nil
     for (key, k) in KNOWN_CACHES where key.contains(".") && (low == key || low.hasPrefix(key + ".")) {

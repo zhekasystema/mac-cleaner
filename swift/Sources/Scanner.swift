@@ -13,10 +13,11 @@ func lastUsedDate(_ path: String) -> Date? {
     return MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date
 }
 
-/// Если папка содержит запретное внутри — вместо неё берём её содержимое без запретного (до 3 уровней).
+/// Если папка содержит запретное внутри — вместо нее берем ее содержимое без запретного (до 3 уровней).
 func expandAroundProtected(_ path: String, depth: Int = 0) -> [String] {
     if !isProtected(path) { return [path] }
     // сам запретный или внутри запретного — ничего
+    if ownProtectionReason(path) != nil { return [] }
     let rp = realPath(path)
     for n in NEVER_TOUCH where rp == n || rp.hasPrefix(n + "/") || path == n || path.hasPrefix(n + "/") { return [] }
     if NEVER_TOUCH_SUBSTR.contains(where: { path.lowercased().contains($0) }) { return [] }
@@ -58,7 +59,7 @@ struct DevSpec { let path: String; let title: String; let what: String; let afte
 func devSpecs() -> [DevSpec] {
     var s: [DevSpec] = [
         DevSpec(path: H("Library/Developer/Xcode/DerivedData"), title: "Xcode — DerivedData",
-                what: "Промежуточные файлы сборки проектов Xcode", after: "Xcode пересоберёт проекты заново, первая сборка будет дольше.", safety: .safe),
+                what: "Промежуточные файлы сборки проектов Xcode", after: "Xcode пересоберет проекты заново, первая сборка будет дольше.", safety: .safe),
         DevSpec(path: H("Library/Developer/Xcode/iOS DeviceSupport"), title: "Xcode — iOS DeviceSupport",
                 what: "Символы для отладки на подключавшихся iPhone/iPad", after: "Xcode скачает заново при следующем подключении устройства (несколько минут).", safety: .safe),
         DevSpec(path: H("Library/Developer/Xcode/watchOS DeviceSupport"), title: "Xcode — watchOS DeviceSupport",
@@ -66,9 +67,9 @@ func devSpecs() -> [DevSpec] {
         DevSpec(path: H("Library/Developer/Xcode/iOS Device Logs"), title: "Xcode — логи устройств",
                 what: "Логи сбоев с подключавшихся устройств", after: "Ничего не сломается.", safety: .safe),
         DevSpec(path: H("Library/Developer/Xcode/Archives"), title: "Xcode — Archives",
-                what: "Архивы сборок, отправленных в App Store", after: "Без них не разобрать отчёты о сбоях у пользователей уже выпущенных версий.", safety: .check),
+                what: "Архивы сборок, отправленных в App Store", after: "Без них не разобрать отчеты о сбоях у пользователей уже выпущенных версий.", safety: .check),
         DevSpec(path: H("Library/Developer/CoreSimulator/Devices"), title: "Симуляторы iPhone (CoreSimulator)",
-                what: "Симуляторы со всеми установленными в них программами и данными", after: "Xcode создаст симуляторы заново, всё внутри пропадёт. Аккуратнее: Xcode → Settings → Components.", safety: .check),
+                what: "Симуляторы со всеми установленными в них программами и данными", after: "Xcode создаст симуляторы заново, все внутри пропадет. Аккуратнее: Xcode → Settings → Components.", safety: .check),
         DevSpec(path: H("Library/Developer/CoreSimulator/Caches"), title: "Симуляторы — кэш",
                 what: "Кэш симуляторов", after: "Создастся заново.", safety: .safe),
         DevSpec(path: H("Library/Caches/com.apple.dt.Xcode"), title: "Xcode — кэш",
@@ -85,7 +86,10 @@ func devSpecs() -> [DevSpec] {
                 what: "Скачанные архивы пакетов brew", after: "Ничего не сломается: brew скачает заново, если понадобится.", safety: .safe),
         DevSpec(path: H("Library/Caches/pip"), title: "pip — кэш",
                 what: "Скачанные пакеты Python", after: "pip скачает заново при установке.", safety: .safe),
-        DevSpec(path: H("Library/Caches/pypoetry"), title: "Poetry — кэш", what: "Пакеты Python", after: "Скачаются заново.", safety: .safe),
+        DevSpec(path: H("Library/Caches/pypoetry/cache"), title: "Poetry — кэш", what: "Пакеты Python (окружения проектов не трогаются)", after: "Скачаются заново.", safety: .safe),
+        DevSpec(path: H("Library/Caches/pypoetry/artifacts"), title: "Poetry — скачанные архивы", what: "Пакеты Python (окружения проектов не трогаются)", after: "Скачаются заново.", safety: .safe),
+        DevSpec(path: H(".ollama/models"), title: "Ollama: модели ИИ", what: "Скачанные и свои модели Ollama",
+                after: "Скачанная модель загрузится заново, своя пропадет. Удалять лучше командой ollama rm.", safety: .check),
         DevSpec(path: H("Library/Caches/Yarn"), title: "Yarn — кэш", what: "Пакеты Node.js", after: "Скачаются заново.", safety: .safe),
         DevSpec(path: H("Library/Caches/node-gyp"), title: "node-gyp", what: "Заголовки Node.js для сборки модулей", after: "Скачаются заново.", safety: .safe),
         DevSpec(path: H("Library/Caches/ms-playwright"), title: "Playwright — браузеры", what: "Браузеры для автотестов", after: "Скачаются заново командой playwright install.", safety: .check),
@@ -103,7 +107,7 @@ func devSpecs() -> [DevSpec] {
         let k = knownInfo(for: name)
         s.append(DevSpec(path: p, title: "~/.cache/\(name)" + (k != nil ? " — \(k!.owner)" : ""),
                          what: k?.what.capitalizedFirst ?? "Кэш утилиты командной строки",
-                         after: k?.after ?? "Обычно создаётся заново, но программа неизвестна — проверьте.",
+                         after: k?.after ?? "Обычно создается заново, но программа неизвестна — проверьте.",
                          safety: k?.safety ?? .check))
     }
     // старые версии Claude Code (текущую оставляем)
@@ -131,7 +135,7 @@ func scanDev() -> [CleanItem] {
     for s in specs {
         let r = sz[s.path] ?? SizeResult(bytes: 0, denied: false)
         if r.bytes < 1024 * 1024 && !r.denied { continue }
-        let group = s.path.contains("/Developer/") || s.path.contains("com.apple.dt") ? "Xcode и симуляторы"
+        let group = s.path.hasPrefix(H(".ollama")) ? "Модели ИИ" : s.path.contains("/Developer/") || s.path.contains("com.apple.dt") ? "Xcode и симуляторы"
             : s.path.hasPrefix(H(".cache")) ? "~/.cache" : s.path.contains("claude/versions") ? "Claude Code" : "Менеджеры пакетов"
         out.append(CleanItem(id: s.path, title: s.title, subtitle: s.what, detail: s.after, paths: [s.path],
                              size: r.bytes, denied: r.denied, safety: s.safety, group: group, date: modDate(s.path), dateLabel: "изменено"))
@@ -151,11 +155,12 @@ func scanDev() -> [CleanItem] {
 
 let BROWSERS: Set<String> = ["google", "firefox", "mozilla", "yandex", "com.apple.safari", "comet", "com.operasoftware.opera", "company.thebrowser.browser"]
 
-func scanCaches(claimed: Set<String>, remnantPaths: Set<String>, running: Set<String>, appNames: [String] = []) -> [CleanItem] {
+func scanCaches(claimed: Set<String>, remnantPaths: Set<String>, running: RunningSet, appNames: [String] = []) -> [CleanItem] {
     let root = H("Library/Caches")
-    let paths = children(root).filter { !claimed.contains($0) && !remnantPaths.contains($0) && !isProtected($0) }
+    let all = children(root).filter { !claimed.contains($0) && !remnantPaths.contains($0) }
+    let paths = all.filter { !isProtected($0) }
     let sz = sizes(of: paths)
-    var out: [CleanItem] = []
+    var out: [CleanItem] = protectedItems(all.compactMap { p in protectionReason(p).map { (p, $0) } })
     for p in paths {
         let r = sz[p]!
         if r.bytes < 1024 * 1024 && !r.denied { continue }
@@ -183,11 +188,11 @@ func scanCaches(claimed: Set<String>, remnantPaths: Set<String>, running: Set<St
         } else if let an = appNames.first(where: { let n = norm($0); return n.count >= 4 && norm(name).hasPrefix(n) }) {
             owner = an; what = "кэш программы \(an)"; after = "\(an) создаст кэш заново."
         } else {
-            what = "кэш (программа не определена)"; after = "Обычно кэш создаётся заново, но владелец неизвестен — проверьте."; safety = .check
+            what = "кэш (программа не определена)"; after = "Обычно кэш создается заново, но владелец неизвестен — проверьте."; safety = .check
         }
         var badge = ""
-        if let b = bundleForRun, running.contains(where: { $0.lowercased() == b.lowercased() || b.lowercased().hasPrefix($0.lowercased() + ".") }) {
-            badge = "запущена — лучше закрыть"
+        if bundleForRun.map({ running.has(bundleID: $0) }) == true || running.has(folder: name) {
+            badge = RUNNING_BADGE
         }
         let group = BROWSERS.contains(low) ? "Браузеры" : (low.hasPrefix("com.apple.") || SYSTEM_CACHE_NAMES.contains(low)) ? "macOS и службы" : "Программы"
         out.append(CleanItem(id: p, title: owner, subtitle: what.capitalizedFirst, detail: after, paths: [p], size: r.bytes,
@@ -196,12 +201,60 @@ func scanCaches(claimed: Set<String>, remnantPaths: Set<String>, running: Set<St
     // Логи программ
     let logs = H("Library/Logs")
     if exists(logs) && !claimed.contains(logs) {
-        let r = dirSize(logs)
+        // логи защищенных программ остаются на месте
+        let parts = expandAroundProtected(logs)
+        let logSizes = sizes(of: parts)
+        let r = SizeResult(bytes: logSizes.values.reduce(0) { $0 + $1.bytes }, denied: logSizes.values.contains { $0.denied })
         if r.bytes > 1024 * 1024 {
-            out.append(CleanItem(id: logs, title: "Логи программ", subtitle: "Журналы работы и отчёты о сбоях (~/Library/Logs)",
+            out.append(CleanItem(id: logs, title: "Логи программ", subtitle: "Журналы работы и отчеты о сбоях (~/Library/Logs)",
                                  detail: "Программы начнут новые логи. Пригодятся, только если разбираете какой-то сбой.",
-                                 paths: [logs], size: r.bytes, denied: r.denied, safety: .safe, group: "macOS и службы"))
+                                 paths: parts, size: r.bytes, denied: r.denied, safety: .safe, group: "macOS и службы"))
         }
+    }
+    return out
+}
+
+let RUNNING_BADGE = "запущена, лучше закрыть"
+let PROTECTED_GROUP = "Под защитой"
+
+/// Строки «не трогать» для защищенного: видно, что это и почему, удалить нельзя.
+func protectedItems(_ found: [(String, String)]) -> [CleanItem] {
+    let sz = sizes(of: found.map { $0.0 })
+    return found.map { p, why in
+        let r = sz[p] ?? SizeResult(bytes: 0, denied: false)
+        return CleanItem(id: p, title: (p as NSString).lastPathComponent, subtitle: tildePath(p), detail: why, paths: [],
+                         size: r.bytes, denied: r.denied, safety: .never, group: PROTECTED_GROUP,
+                         date: modDate(p), dateLabel: "изменено")
+    }
+}
+
+/// Кэши, которые программы держат не в Library/Caches, а в своей папке Application Support.
+/// Service Worker не трогаем: там бывают данные сайтов и расширений.
+let APP_CACHE_DIRS: Set<String> = ["Cache", "Cache.noindex", "Code Cache", "GPUCache", "CachedData"]
+
+func scanAppCaches(claimed: Set<String>, remnantPaths: Set<String>, appItems: [CleanItem]) -> [CleanItem] {
+    let root = H("Library/Application Support")
+    func isLink(_ p: String) -> Bool { (try? FileManager.default.destinationOfSymbolicLink(atPath: p)) != nil }
+    var out: [CleanItem] = []
+    for prog in children(root) where isDirectory(prog) && !isLink(prog) && !claimed.contains(prog) && !remnantPaths.contains(prog) {
+        let name = (prog as NSString).lastPathComponent
+        if name == "Caches" || name == "Mac Cleaner" || ownProtectionReason(prog) != nil { continue }
+        var found: [String] = []
+        for c in children(prog) where isDirectory(c) && !isLink(c) {
+            if APP_CACHE_DIRS.contains((c as NSString).lastPathComponent) { found.append(c); continue }
+            for d in children(c) where APP_CACHE_DIRS.contains((d as NSString).lastPathComponent) && isDirectory(d) && !isLink(d) {
+                found.append(d)
+            }
+        }
+        found = found.filter { !isProtected($0) && !claimed.contains($0) }
+        let sz = sizes(of: found)
+        let bytes = sz.values.reduce(Int64(0)) { $0 + $1.bytes }
+        guard bytes >= 50 * 1024 * 1024 else { continue }
+        let owner = appItems.first { $0.paths.contains(prog) }
+        out.append(CleanItem(id: "appcache:" + prog, title: name, subtitle: "Кэш внутри папки программы: " + tildePath(prog),
+                             detail: "Программа создаст кэш заново. Лучше сначала закрыть ее.", paths: found.sorted(), size: bytes,
+                             denied: sz.values.contains { $0.denied }, safety: .check, group: "Кэши внутри программ",
+                             date: modDate(prog), dateLabel: "изменено", partOf: owner?.id))
     }
     return out
 }
@@ -235,6 +288,10 @@ func scanDownloads(apps: [AppInfo]) -> [CleanItem] {
             safety = .safe; group = "Установщики уже установленных программ"
             subtitle = "Установщик «\(match.name)» — программа уже установлена"
             detail = "Установщик больше не нужен; при необходимости скачаете заново с сайта."
+            if protectionReason(match.path) != nil {
+                safety = .check
+                detail = "Программа VPN, паролей или доступа к серверам: проверьте, не нужен ли именно этот установщик."
+            }
         } else if isInstaller && ext != "zip" {
             group = "Другие установщики"; subtitle = "Установщик; такой программы среди установленных не нашлось"
             detail = "Если программа не нужна — удаляйте."
@@ -306,7 +363,14 @@ func scanLaunch(previous: HistoryRun?) -> [CleanItem] {
                 shown = (program as NSString).lastPathComponent + " " + String(tildePath(cmd).prefix(140))
             }
             let sub = (owner.isEmpty ? "" : "\(owner) · ") + shown
-            out.append(CleanItem(id: p, title: label, subtitle: sub, detail: detail, paths: [p],
+            var paths = [p]
+            // защищенное по имени файла или по программе, которую он запускает
+            if let why = protectionReason(p) ?? ([label, program] + args).lazy.compactMap({ launchProtection($0) }).first {
+                safety = .never; detail = why; paths = []
+            } else if isProtected(p) {
+                safety = .never; detail = "В запретном списке, не трогать."; paths = []
+            }
+            out.append(CleanItem(id: p, title: label, subtitle: sub, detail: detail, paths: paths,
                                  size: dirSize(p).bytes, safety: safety, group: group, badge: badge,
                                  date: modDate(p), dateLabel: "добавлен", needsAdmin: !p.hasPrefix(HOME)))
         }
@@ -336,7 +400,7 @@ func scanLarge(claimed: Set<String>) -> [CleanItem] {
         if p.hasPrefix(H("Library/")) || p.hasPrefix(H(".Trash")) || p.contains(".app/") || p.hasSuffix(".app") { continue }
         if claimed.contains(where: { p == $0 || p.hasPrefix($0 + "/") }) { continue }
         if isProtected(p) { continue }
-        // не берём вложенные в уже найденный пакет
+        // не берем вложенные в уже найденный пакет
         candidates.append(p)
     }
     let sz = sizes(of: candidates)
@@ -367,14 +431,14 @@ func scanLarge(claimed: Set<String>) -> [CleanItem] {
         for b in list {
             let r = dirSize(b)
             out.append(CleanItem(id: b, title: "Резервная копия устройства", subtitle: (b as NSString).lastPathComponent,
-                                 detail: "Удалите, если копия старая или есть в iCloud. Надёжнее через Finder → устройство → «Управлять резервными копиями».",
+                                 detail: "Удалите, если копия старая или есть в iCloud. Надежнее через Finder → устройство → «Управлять резервными копиями».",
                                  paths: [b], size: r.bytes, denied: r.denied, safety: .check, group: "Резервные копии iPhone",
                                  date: modDate(b), dateLabel: "создана"))
         }
     }
     // Старые сборки Telegram (appstore/stable/beta), которые нынешняя версия не читает
     out += scanTelegramLeftovers()
-    out += scanForgottenAppData()   // забытые модели ИИ, обновления, профили
+    out += scanForgottenAppData().filter { !$0.paths.contains(where: isProtected) }   // забытые модели ИИ, обновления, профили
     // Контейнер AmorphousDiskMark (там прятались 67 ГБ)
     let adm = H("Library/Containers/com.katsurashareware.AmorphousDiskMark")
     if exists(adm), case let r = dirSize(adm), !r.denied, r.bytes >= 1_000_000_000 {

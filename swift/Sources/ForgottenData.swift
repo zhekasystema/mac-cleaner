@@ -2,11 +2,11 @@ import Foundation
 
 /// Забытые куски внутри данных установленных программ: то, что программа один раз скачала
 /// и больше не трогает (модели ИИ браузеров, скачанные обновления, давно заброшенные профили).
-/// Правила точечные, по известным путям: общий «всё старое — в Корзину» был бы опасен.
+/// Правила точечные, по известным путям: общий «все старое — в Корзину» был бы опасен.
 private let GROUP = "Забытые данные программ"
 private let MIN: Int64 = 100 * 1024 * 1024
 
-/// Дата самого свежего файла внутри папки (сколько программа её не трогала).
+/// Дата самого свежего файла внутри папки (сколько программа ее не трогала).
 func newestFileDate(_ p: String) -> Date? {
     let keys: [URLResourceKey] = [.contentModificationDateKey, .isRegularFileKey]
     guard let en = FileManager.default.enumerator(at: URL(fileURLWithPath: p), includingPropertiesForKeys: keys, options: [], errorHandler: { _, _ in true }) else { return modDate(p) }
@@ -36,7 +36,7 @@ func scanForgottenAppData() -> [CleanItem] {
         let base = (AS as NSString).appendingPathComponent(rel)
         guard canList(base) else { continue }
 
-        // 1) Встроенная модель ИИ (Gemini Nano и классификаторы) — браузер качает её сам.
+        // 1) Встроенная модель ИИ (Gemini Nano и классификаторы) — браузер качает ее сам.
         for (folder, what) in [("OptGuideOnDeviceModel", "модель ИИ на устройстве"), ("OptGuideOnDeviceClassifierModel", "классификатор ИИ на устройстве")] {
             let p = (base as NSString).appendingPathComponent(folder)
             guard isDirectory(p) else { continue }
@@ -45,7 +45,7 @@ func scanForgottenAppData() -> [CleanItem] {
             out.append(CleanItem(
                 id: p, title: "\(name): \(what)",
                 subtitle: tildePath(p),
-                detail: "Браузер сам скачал локальную модель для функций ИИ (подсказки, «помочь написать», обнаружение мошенничества). На вкладки, пароли и закладки не влияет. Если удалить, браузер может скачать её снова; чтобы не качал — в \(name) выключите функции ИИ на устройстве (Настройки → Система / chrome://flags → Optimization Guide On Device Model → Disabled).",
+                detail: "Браузер сам скачал локальную модель для функций ИИ (подсказки, «помочь написать», обнаружение мошенничества). На вкладки, пароли и закладки не влияет. Если удалить, браузер может скачать ее снова; чтобы не качал — в \(name) выключите функции ИИ на устройстве (Настройки → Система / chrome://flags → Optimization Guide On Device Model → Disabled).",
                 paths: [p], size: r.bytes, denied: r.denied, safety: .check,
                 group: GROUP, date: last, dateLabel: "обновлялась"))
         }

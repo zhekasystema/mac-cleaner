@@ -25,7 +25,7 @@
 
 ## Русский
 
-Нативная программа для macOS (SwiftUI) — свободная альтернатива CCleaner и CleanMyMac. Работает без интернета, ничего не стирает сама: всё, что вы отметите, уходит в Корзину, и его можно вернуть.
+Нативная программа для macOS (SwiftUI) — свободная альтернатива CCleaner и CleanMyMac. Работает без интернета, ничего не стирает сама: все, что вы отметите, уходит в Корзину, и его можно вернуть.
 
 ### Зачем эта программа: реальная история
 
@@ -35,13 +35,13 @@
 |---|---|---|
 | Тестовый файл зависшего бенчмарка диска (AmorphousDiskMark) | **67 ГБ** | В песочнице программы (`~/Library/Containers`). Finder его не показывает, удалить из Терминала нельзя: macOS закрывает контейнер |
 | Плагин СБИС | **25 ГБ** | `/Library/Sbis3Plugin`, системная папка вне домашней |
-| Данные Telegram из App Store после перехода на версию с сайта | **~9 ГБ**, 4 аккаунта | `~/Library/Group Containers/…Telegram/appstore`. Новая версия эту папку не читает, а в Telegram «Хранилище» показывает только своё |
+| Данные Telegram из App Store после перехода на версию с сайта | **~9 ГБ**, 4 аккаунта | `~/Library/Group Containers/…Telegram/appstore`. Новая версия эту папку не читает, а в Telegram «Хранилище» показывает только свое |
 | Лог ошибок MySQL, который рос каждый день | **4,8 ГБ** | `/usr/local/mysql/data`: давно забытый сервер, запускавшийся сам |
 | Модель ИИ, которую Chrome скачал сам | **4,3 ГБ** | `~/Library/Application Support/Google/Chrome/OptGuideOnDeviceModel` |
-| Остатки давно удалённых программ (Steam, Dr.Fone, Insta360, CleanMyMac) и их «мёртвые» автозапуски | **~2 ГБ** | `~/Library/Application Support`, `~/Library/LaunchAgents` |
+| Остатки давно удаленных программ (Steam, Dr.Fone, Insta360, CleanMyMac) и их «мертвые» автозапуски | **~2 ГБ** | `~/Library/Application Support`, `~/Library/LaunchAgents` |
 | Скачанные и не установленные обновления (Xmind и др.) | **~2 ГБ** | `Application Support/Xmind/…/auto-updater`, `Caches/*-updater/pending` |
 
-Первые находки пришлось искать вручную, по одной. Каждая стала правилом в программе: тревога про забытый тестовый файл, растущий лог, вернувшийся плагин. Остальное программа уже нашла сама: старые данные Telegram, модель ИИ в Chrome, обновления, остатки и автозапуски удалённых программ. Теперь такие места проверяются при каждом запуске.
+Первые находки пришлось искать вручную, по одной. Каждая стала правилом в программе: тревога про забытый тестовый файл, растущий лог, вернувшийся плагин. Остальное программа уже нашла сама: старые данные Telegram, модель ИИ в Chrome, обновления, остатки и автозапуски удаленных программ. Теперь такие места проверяются при каждом запуске.
 
 **Что выяснилось по дороге:**
 - **Без полного доступа к диску** macOS прячет данные сотен программ. Чистильщик видит «0 Б» и молчит. Mac Cleaner в таком случае честно пишет «нет доступа».
@@ -53,14 +53,15 @@
 | Раздел | Что показывает |
 |---|---|
 | **Обзор** | Свободное место, сколько изменилось с прошлой проверки, тревоги (растущие логи, новые файлы автозапуска) |
-| **Программы** | Размер программы вместе с её данными, дата последнего запуска, Intel / Apple Silicon. Подсказки «что в данных и как почистить, не удаляя программу» для Telegram, Docker, Claude, браузеров, VS Code, Zoom, Xcode и других |
-| **Остатки удалённых** | Папки в `~/Library` от программ, которых уже нет |
-| **Кэши** | `~/Library/Caches` и логи: чей кэш и что будет после удаления |
+| **Куда ушло место** | Крупные папки и файлы от 200 МБ деревом, что выросло с прошлой проверки, сверка с занятым местом (тома APFS, снимки Time Machine, невидимый остаток). Только просмотр |
+| **Программы** | Размер программы вместе с ее данными, дата последнего запуска, Intel / Apple Silicon. Подсказки «что в данных и как почистить, не удаляя программу» для Telegram, Docker, Claude, браузеров, VS Code, Zoom, Xcode и других |
+| **Остатки удаленных** | Папки в `~/Library` от программ, которых уже нет |
+| **Кэши** | `~/Library/Caches` и логи, кэши внутри программ, временные файлы (сборки Remotion, черновики сессий Claude старше 7 дней): чей кэш и что будет после удаления |
 | **Загрузки** | Установщики уже установленных программ, большие файлы |
-| **Разработка** | Xcode DerivedData, DeviceSupport, симуляторы, npm, Gradle, Homebrew, pip, Go, старые версии Claude Code |
+| **Разработка** | Xcode DerivedData, DeviceSupport, симуляторы, npm, Gradle, Homebrew, pip, Go, модели Ollama, старые версии Claude Code |
 | **Большие и старые** | Файлы от 500 МБ, файлы, не открывавшиеся больше года, резервные копии iPhone |
 | **Забытые данные** | Скрытые гигабайты внутри программ (см. ниже) |
-| **Автозапуск** | LaunchAgents и LaunchDaemons: чей файл и жива ли ещё программа |
+| **Автозапуск** | LaunchAgents и LaunchDaemons: чей файл и жива ли еще программа |
 
 **Забытые данные — то, что другие чистильщики не видят:**
 - **Telegram:** данные старой сборки (App Store ↔ сайт). Новая сборка их не читает, а там могут лежать гигабайты и аккаунты. Можно удалить только медиа и сохранить входы в аккаунты.
@@ -77,8 +78,11 @@
 
 ### Безопасность
 - **Метки:** 🟢 *безопасно* (программа создаст заново) · 🟠 *проверьте* · 🔴 *не трогать*. По умолчанию отмечено только «безопасно».
+- **Не трогать** (видно в списке с причиной): настройки VPN и прокси (Amnezia, WireGuard, OpenVPN, Tunnelblick, Outline, Hiddify, V2Ray, sing-box, Clash, Shadowsocks, Mullvad, ProtonVPN, NordVPN, Tailscale, ZeroTier и другие), менеджеры паролей (1Password, Bitwarden, KeePass, Dashlane, LastPass, Enpass), Termius (кэш чистить можно), `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, связка ключей, окружения Poetry.
+- **Запущенное** не отмечается. У остатков удаленных программ «безопасно» только кэши и логи.
+- **Отмена:** в окне результата можно открыть Корзину или вернуть последнее удаление.
 - **Удаление** — только по кнопке, после окна со списком путей и только в Корзину. Системные пути — через штатное окно пароля macOS, пароль программа не видит.
-- **Запретный список** проверяется ещё раз в момент удаления: криптокошельки (Ethereum, Bitcoin, Electrum, Exodus, Ledger Live), CryptoPro, виртуальные машины Claude. Свои пути можно добавить в `~/Library/Application Support/Mac Cleaner/never-touch.txt`, по одному в строке.
+- **Запретный список** проверяется еще раз в момент удаления: криптокошельки (Ethereum, Bitcoin, Electrum, Exodus, Ledger Live), CryptoPro, виртуальные машины Claude. Свои пути можно добавить в `~/Library/Application Support/Mac Cleaner/never-touch.txt`, по одному в строке.
 - **Без сети:** программа ничего не отправляет. История проверок и карта данных хранятся локально.
 
 ### Установка
@@ -91,14 +95,14 @@ cd mac-cleaner/swift && ./build.sh
 ditto "build.noindex/Mac Cleaner.app" "/Applications/Mac Cleaner.app"
 ```
 
-Готовая сборка есть в [Releases](https://github.com/zhekasystema/mac-cleaner/releases). Она не нотаризована, поэтому при первом запуске macOS её заблокирует: откройте **Системные настройки → Конфиденциальность и безопасность → «Всё равно открыть»**.
+Готовая сборка есть в [Releases](https://github.com/zhekasystema/mac-cleaner/releases). Она не нотаризована, поэтому при первом запуске macOS ее заблокирует: откройте **Системные настройки → Конфиденциальность и безопасность → «Все равно открыть»**.
 
 Для точных размеров выдайте программе **Полный доступ к диску** (Конфиденциальность и безопасность → Полный доступ к диску → «+»). Без него macOS закрывает данные сотен контейнеров, и программа честно пишет «нет доступа».
 
-> Совет: запускайте программу сами (из Dock или Launchpad). Если её запускает другая программа — терминал, ассистент, скрипт, — macOS может применить права запустившего, и полного доступа к диску не будет.
+> Совет: запускайте программу сами (из Dock или Launchpad). Если ее запускает другая программа — терминал, ассистент, скрипт, — macOS может применить права запустившего, и полного доступа к диску не будет.
 
 ### Перенос на другой Mac
-Отправьте `Mac Cleaner.app` по AirDrop, положите в «Программы», при первом запуске нажмите «Всё равно открыть» и выдайте полный доступ к диску.
+Отправьте `Mac Cleaner.app` по AirDrop, положите в «Программы», при первом запуске нажмите «Все равно открыть» и выдайте полный доступ к диску.
 
 ---
 
@@ -134,11 +138,12 @@ The first finds had to be tracked down by hand, one at a time. Each became a rul
 | Section | What it shows |
 |---|---|
 | **Overview** | Free space, change since the last scan, alerts (growing logs, new launch agents) |
+| **Where the space went** | A tree of folders and files over 200 MB, what grew since the last scan, reconciliation with used space (APFS volumes, Time Machine snapshots, unseen remainder). View only |
 | **Apps** | App size including its data, last launch date, Intel / Apple Silicon. Tips on "what's in the data and how to clean it without removing the app" for Telegram, Docker, Claude, browsers, VS Code, Zoom, Xcode and more |
 | **Leftovers** | `~/Library` folders of apps that are no longer installed |
-| **Caches** | `~/Library/Caches` and logs: whose cache it is and what happens if you remove it |
+| **Caches** | `~/Library/Caches` and logs, in-app caches, temporary files (Remotion bundles, Claude session scratchpads older than 7 days): whose cache it is and what happens if you remove it |
 | **Downloads** | Installers of already installed apps, large files |
-| **Developer** | Xcode DerivedData, DeviceSupport, simulators, npm, Gradle, Homebrew, pip, Go, old Claude Code versions |
+| **Developer** | Xcode DerivedData, DeviceSupport, simulators, npm, Gradle, Homebrew, pip, Go, Ollama models, old Claude Code versions |
 | **Large & old** | Files over 500 MB, files not opened for over a year, iPhone backups |
 | **Forgotten data** | Hidden gigabytes inside apps (see below) |
 | **Login items** | LaunchAgents and LaunchDaemons: who owns each file and whether the app still exists |
@@ -158,6 +163,9 @@ The first finds had to be tracked down by hand, one at a time. Each became a rul
 
 ### Safety
 - **Labels:** 🟢 *safe* (the app will recreate it) · 🟠 *check* · 🔴 *never touch*. Only "safe" items are preselected.
+- **Never touch** (listed with a reason): VPN and proxy settings (Amnezia, WireGuard, OpenVPN, Tunnelblick, Outline, Hiddify, V2Ray, sing-box, Clash, Shadowsocks, Mullvad, ProtonVPN, NordVPN, Tailscale, ZeroTier and more), password managers (1Password, Bitwarden, KeePass, Dashlane, LastPass, Enpass), Termius (its cache can be cleaned), `~/.ssh`, `~/.gnupg`, `~/.aws`, `~/.kube`, the keychain, Poetry environments.
+- **Running apps** are not preselected. For leftovers only caches and logs are "safe".
+- **Undo:** the result window can open the Trash or restore the last removal.
 - **Removal** only happens on a button press, after a dialog listing every path, and only to the Trash. System paths go through the standard macOS password prompt; the app never sees your password.
 - **Protected list**, re-checked at removal time: crypto wallets (Ethereum, Bitcoin, Electrum, Exodus, Ledger Live), CryptoPro, Claude virtual machines. Add your own paths to `~/Library/Application Support/Mac Cleaner/never-touch.txt`, one per line.
 - **No network:** the app sends nothing anywhere. Scan history and the data map stay on your Mac.
@@ -193,6 +201,10 @@ swift/
     DataMap.swift       карта больших папок (data-map.json) · large-folder map
     Cleaner.swift       перенос в Корзину · moving to the Trash
     Util.swift          запретный список (NEVER_TOUCH) · protected list
+    Protection.swift    защищенные группы программ · protected app groups
+    SpaceMap.swift, SpaceView.swift   куда ушло место · where the space went
+    Temp.swift          временные файлы · temporary files
+    Running.swift       запущенные программы и открытые файлы · running apps and open files
   tools/make_icon.swift
 ```
 

@@ -22,6 +22,17 @@ final class Store: ObservableObject {
     @Published var sortMode: Int = 0
     @Published var confirmOpen = false                // 0 размер, 1 дата, 2 имя
 
+    // поиск, фильтр и раскрытые строки списка
+    @Published var query = ""
+    @Published var filter: Safety? = nil              // nil: все
+    @Published var expanded: Set<String> = []
+
+    // куда ушло место
+    @Published var spaceMap: SpaceMap?
+    @Published var spaceScanning = false
+    @Published var spaceProgress = ""
+    @Published var spaceExpanded: Set<String> = []
+
     var isSelftest = false
 
     func list(_ s: Section) -> [CleanItem] {
@@ -34,7 +45,70 @@ final class Store: ObservableObject {
     }
 
     func sectionTotal(_ s: Section) -> Int64 { totalSize(allItems(s)) }
-    func sectionSafe(_ s: Section) -> Int64 { totalSize(allItems(s).filter { $0.safety == .safe }) }
+    func sectionSafe(_ s: Section) -> Int64 { totalSize(allItems(s).filter { $0.safeToSelect }) }
+
+    /// Подпись размера раздела; у автозапуска важно количество.
+    func sectionValue(_ s: Section) -> String {
+        s == .launch ? "\(allItems(s).count) шт." : human(sectionTotal(s))
+    }
+
+    var safeTotal: Int64 { Section.lists.reduce(0) { $0 + sectionSafe($1) } }
+    var bestSection: Section? { Section.lists.filter { sectionSafe($0) > 0 }.max { sectionSafe($0) < sectionSafe($1) } }
+
+    /// Полоса диска: занятое по разделам без двойного счета (кэши, входящие в данные программ, считаются кэшами).
+    var diskSegments: [(String, Int64, Color)] {
+        let used = max(total - free, 0)
+        let appPaths = Set((items[.apps] ?? []).flatMap { $0.paths })
+        func inApps(_ p: String) -> Bool {
+            var cur = p
+            while cur.count > 1 {
+                if appPaths.contains(cur) { return true }
+                cur = (cur as NSString).deletingLastPathComponent
+            }
+            return false
+        }
+        let overlap = (allItems(.caches) + allItems(.dev)).filter { !$0.paths.isEmpty && $0.paths.allSatisfy(inApps) }
+        var left = used
+        func take(_ v: Int64) -> Int64 { let x = max(min(v, left), 0); left -= x; return x }
+        var out: [(String, Int64, Color)] = [
+            ("Программы и их данные", take(sectionTotal(.apps) - totalSize(overlap)), .blue),
+            ("Кэши", take(sectionTotal(.caches)), .orange),
+            ("Разработка", take(sectionTotal(.dev)), .purple),
+            ("Загрузки", take(sectionTotal(.downloads)), .teal),
+        ]
+        out.append(("Остальное", left, .gray))
+        out.append(("Свободно", free, Color.secondary.opacity(0.2)))
+        return out
+    }
+
+    /// Обход диска в фоне: не задерживает основное сканирование.
+    func scanSpace() {
+        guard !spaceScanning else { return }
+        spaceScanning = true; spaceProgress = "Обхожу папки…"
+        let save = !isSelftest
+        Task.detached(priority: .utility) { [weak self] in
+            let map = buildSpaceMap(save: save) { [weak self] done, total in
+                guard done % 5 == 0 || done == total else { return }
+                Task { @MainActor [weak self] in
+                    if self?.spaceScanning == true { self?.spaceProgress = "Обхожу папки: \(done) из \(total)" }
+                }
+            }
+            await self?.finishSpace(map)
+        }
+    }
+
+    private func finishSpace(_ map: SpaceMap) {
+        spaceMap = map
+        if spaceExpanded.isEmpty, let first = map.roots.first { spaceExpanded = [first.path] }
+        spaceScanning = false
+    }
+
+    /// Вернуть из Корзины то, что убрали последним действием.
+    func undoLast() async {
+        lastResults = Cleaner.restore(lastResults)
+        refreshFree()
+        await scan()
+    }
 
     func selectedItems(_ s: Section) -> [CleanItem] { list(s).filter { selected.contains($0.id) && $0.selectable } }
 
@@ -61,11 +135,15 @@ final class Store: ObservableObject {
         remnants = appRes.remnants
 
         await step(0.55, "Кэши: ~/Library/Caches…")
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier })
+        let running = await Task.detached { RunningSet.current() }.value
         let c2 = claimed, rp = appRes.remnantPaths
         let names = appRes.apps.map { $0.name }
         let caches = await Task.detached { scanCaches(claimed: c2, remnantPaths: rp, running: running, appNames: names) }.value
-        items[.caches] = caches
+        let appItems = appRes.appItems
+        await step(0.6, "Кэши внутри программ и временные файлы…")
+        let inner = await Task.detached { scanAppCaches(claimed: c2, remnantPaths: rp, appItems: appItems) }.value
+        let temp = await Task.detached { scanTemp() }.value
+        items[.caches] = caches + inner + temp
         claimed.formUnion(caches.map { $0.id })
 
         await step(0.7, "Загрузки…")
@@ -89,11 +167,15 @@ final class Store: ObservableObject {
         alerts = al.0
         lockedContainers = al.1
 
-        // по умолчанию отмечено только безопасное
-        selected = Set(Section.allCases.flatMap { allItems($0) }.filter { $0.safety == .safe && $0.selectable }.map { $0.id })
+        // запущенное помечаем во всех разделах
+        for k in items.keys { items[k] = items[k]?.map { markRunning($0, running) } }
+        remnants = remnants.map { markRunning($0, running) }
+
+        // по умолчанию отмечено только безопасное и не запущенное
+        selected = Set(Section.lists.flatMap { allItems($0) }.filter { $0.safeToSelect }.map { $0.id })
 
         var secs: [String: Int64] = [:]
-        for s in Section.allCases where s != .overview { secs[s.rawValue] = sectionTotal(s) }
+        for s in Section.lists { secs[s.rawValue] = sectionTotal(s) }
         let mysql = (try? FileManager.default.attributesOfItem(atPath: MYSQL_LOG))?[.size] as? Int64
         let sbis = exists(SBIS) ? dirSize(SBIS).bytes : nil
         History.append(HistoryRun(time: Date(), free: free, mysqlLog: mysql, sbis: sbis, launch: launchFiles(),
@@ -101,6 +183,14 @@ final class Store: ObservableObject {
         lastScan = Date()
         progress = 1; progressText = "Готово"
         scanning = false
+        scanSpace()
+    }
+
+    private func markRunning(_ it: CleanItem, _ running: RunningSet) -> CleanItem {
+        guard it.selectable, !it.running, it.paths.contains(where: { running.has(path: $0) }) else { return it }
+        var out = it
+        out.badge = it.badge.isEmpty ? RUNNING_BADGE : it.badge + " · " + RUNNING_BADGE
+        return out
     }
 
     func refreshFree() { let fs = freeSpace(); free = fs.free; total = fs.total }
@@ -142,9 +232,13 @@ func computeAlerts(previous: HistoryRun?) -> ([Alert], Int) {
     if fs.free < 30 * 1024 * 1024 * 1024 {
         out.append(Alert(level: .never, title: "Мало места: свободно \(human(fs.free))", text: "Ниже 30 ГБ macOS начинает тормозить. Начните с отмеченного «безопасно»."))
     }
+    if let prev = previous, prev.free - fs.free >= 10 * 1024 * 1024 * 1024 {
+        out.append(Alert(level: .never, title: "Свободного стало меньше на \(human(prev.free - fs.free))",
+                         text: "С проверки \(ruDateTime.string(from: prev.time)). Посмотрите, какие папки выросли.", section: .space))
+    }
     if let attrs = try? FileManager.default.attributesOfItem(atPath: MYSQL_LOG), let sz = attrs[.size] as? Int64 {
         if let prev = previous?.mysqlLog, sz - prev > 10 * 1024 * 1024 {
-            out.append(Alert(level: .never, title: "Лог MySQL снова растёт: \(humanDelta(sz - prev))",
+            out.append(Alert(level: .never, title: "Лог MySQL снова растет: \(humanDelta(sz - prev))",
                              text: "Сейчас \(human(sz)). Значит, mysqld опять запущен и пишет ошибки. Остановить: Системные настройки → MySQL → Stop, затем выключить автозапуск.", path: MYSQL_LOG))
         } else if sz > 100 * 1024 * 1024 {
             out.append(Alert(level: .check, title: "Лог MySQL большой: \(human(sz))", text: "С прошлого раза не вырос, но место занимает.", path: MYSQL_LOG))

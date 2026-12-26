@@ -9,7 +9,7 @@ struct TrashOutcome: Identifiable {
     var size: Int64 = 0
 }
 
-/// Убирает вложенные и повторяющиеся пути (если выбрана папка и что-то внутри неё — берём только папку).
+/// Убирает вложенные и повторяющиеся пути (если выбрана папка и что-то внутри нее — берем только папку).
 func uniqueTopPaths(_ paths: [String]) -> [String] {
     let sorted = Array(Set(paths)).sorted { $0.count < $1.count }
     var out: [String] = []
@@ -19,7 +19,7 @@ func uniqueTopPaths(_ paths: [String]) -> [String] {
 
 enum Cleaner {
     /// Единственный путь удаления — и для кнопки, и для самопроверки.
-    /// Только в Корзину. Запретный список проверяется ещё раз прямо здесь.
+    /// Только в Корзину. Запретный список проверяется еще раз прямо здесь.
     static func moveToTrash(_ paths: [String], sizes: [String: Int64] = [:]) -> (done: [TrashOutcome], needAdmin: [String]) {
         var done: [TrashOutcome] = []
         var needAdmin: [String] = []
@@ -43,6 +43,21 @@ enum Cleaner {
             }
         }
         return (done, needAdmin)
+    }
+
+    /// Возврат из Корзины на прежнее место. Только если там ничего нет: чужое не перезаписываем.
+    static func restore(_ outcomes: [TrashOutcome]) -> [TrashOutcome] {
+        let fm = FileManager.default
+        func present(_ p: String) -> Bool { fm.fileExists(atPath: p) || (try? fm.destinationOfSymbolicLink(atPath: p)) != nil }
+        return outcomes.filter { $0.ok }.map { o in
+            var r = o
+            r.resultURL = nil
+            guard let from = o.resultURL else { r.ok = false; r.message = "не вернуть: перенесено с паролем администратора, достаньте из Корзины"; return r }
+            if present(o.path) { r.ok = false; r.message = "на прежнем месте уже есть файл, оставлено в Корзине"; return r }
+            do { try fm.moveItem(at: from, to: URL(fileURLWithPath: o.path)); r.message = "возвращено" }
+            catch { r.ok = false; r.message = error.localizedDescription }
+            return r
+        }
     }
 
     /// Пути, принадлежащие системе: перенос в Корзину через штатное окно пароля macOS.
