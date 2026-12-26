@@ -70,11 +70,13 @@
 
 ### Скриншоты
 
+Данные на снимках демонстрационные.
+
 | Программы: размер с данными и подсказки | Кэши: чей кэш и что будет после удаления |
 |---|---|
 | <img src="docs/screenshots/2-apps.jpg" alt="Программы"> | <img src="docs/screenshots/3-caches.jpg" alt="Кэши"> |
-| **Разработка: Xcode, симуляторы, кэши инструментов** | **Обзор: свободное место и тревоги** |
-| <img src="docs/screenshots/4-developer.jpg" alt="Разработка"> | <img src="docs/screenshots/1-overview.jpg" alt="Обзор"> |
+| **Разработка: Xcode, симуляторы, кэши инструментов** | **Куда ушло место: что выросло и сверка с диском** |
+| <img src="docs/screenshots/4-developer.jpg" alt="Разработка"> | <img src="docs/screenshots/5-space.jpg" alt="Куда ушло место"> |
 
 ### Безопасность
 - **Метки:** 🟢 *безопасно* (программа создаст заново) · 🟠 *проверьте* · 🔴 *не трогать*. По умолчанию отмечено только «безопасно».
@@ -155,11 +157,13 @@ The first finds had to be tracked down by hand, one at a time. Each became a rul
 
 ### Screenshots
 
+The screenshots use demo data.
+
 | Apps: size with data, plus cleaning tips | Caches: whose cache and what happens after removal |
 |---|---|
 | <img src="docs/screenshots/2-apps.jpg" alt="Apps"> | <img src="docs/screenshots/3-caches.jpg" alt="Caches"> |
-| **Developer: Xcode, simulators, tool caches** | **Overview: free space and alerts** |
-| <img src="docs/screenshots/4-developer.jpg" alt="Developer"> | <img src="docs/screenshots/1-overview.jpg" alt="Overview"> |
+| **Developer: Xcode, simulators, tool caches** | **Where the space went: growth and reconciliation** |
+| <img src="docs/screenshots/4-developer.jpg" alt="Developer"> | <img src="docs/screenshots/5-space.jpg" alt="Where the space went"> |
 
 ### Safety
 - **Labels:** 🟢 *safe* (the app will recreate it) · 🟠 *check* · 🔴 *never touch*. Only "safe" items are preselected.

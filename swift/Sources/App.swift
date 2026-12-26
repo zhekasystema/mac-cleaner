@@ -11,7 +11,9 @@ struct MacCleanerApp: App {
             ContentView()
                 .environmentObject(store)
                 .task {
-                    if let dir = selftestDir() {
+                    if let dir = demoShotsDir() {
+                        await runDemoShots(store: store, outDir: dir)
+                    } else if let dir = selftestDir() {
                         store.isSelftest = true
                         await runSelftest(store: store, outDir: dir)
                     } else if store.lastScan == nil {
@@ -41,10 +43,11 @@ func selftestDir() -> String? {
 // MARK: - Самопроверка: проходит все разделы, сохраняет PNG окна и цифры, проверяет удаление на тестовой папке
 
 @MainActor
-func snapshot(_ name: String, dir: String, sheet: Bool = false) {
+func snapshot(_ name: String, dir: String, sheet: Bool = false, frame: Bool = false) {
     guard let main = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil && $0.sheetParent == nil }) else { return }
     let win = sheet ? (main.attachedSheet ?? main) : main
-    guard let view = win.contentView else { return }
+    // frame: вместе с заголовком окна
+    guard let view = frame ? (win.contentView?.superview ?? win.contentView) : win.contentView else { return }
     view.layoutSubtreeIfNeeded()
     guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
     view.cacheDisplay(in: view.bounds, to: rep)
